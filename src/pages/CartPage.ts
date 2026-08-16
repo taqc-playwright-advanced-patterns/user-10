@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 /**
  * Page Object for the cart page (/coffee/cart).
@@ -13,9 +13,13 @@ export class CartPage {
     this.checkoutButton = page.getByRole('button', { name: 'Proceed to checkout' });
   }
 
-  /** Cart line item (e.g. "Espresso"). */
+  /** Cart line item on the cart page (excludes hidden cart-preview list). */
   itemByName(name: string): Locator {
-    return this.page.locator('.list-item').filter({ hasText: name });
+    return this.page.locator('ul:not(.cart-preview) > .list-item').filter({ hasText: name });
+  }
+
+  async expectItemInCart(name: string): Promise<void> {
+    await expect(this.itemByName(name)).toBeVisible();
   }
 
   async proceedToCheckout(): Promise<void> {

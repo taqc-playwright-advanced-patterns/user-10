@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { CartPage } from '../src/pages/CartPage';
 import { MenuPage } from '../src/pages/MenuPage';
 import { CartContext } from '../src/strategies/add-to-cart/CartContext';
 import { DirectClickStrategy } from '../src/strategies/add-to-cart/DirectClickStrategy';
@@ -8,18 +9,15 @@ import { PromoMochaStrategy } from '../src/strategies/add-to-cart/PromoMochaStra
 /**
  * Add-to-cart tests using the Strategy pattern.
  *
- * Strategy stubs throw Error. After implementing them (README, tasks 2 and 4),
- * remove `test.skip` from beforeEach and replace the temporary expects.
+ * The test chooses the strategy; CartContext only delegates to it.
  */
-/* eslint-disable playwright/no-skipped-test -- intentional skip until students implement */
 test.describe('Add to cart — Strategy', () => {
   let menuPage: MenuPage;
+  let cartPage: CartPage;
 
   test.beforeEach(async ({ page }) => {
-    // TODO: remove this skip when strategies and assertions are ready
-    test.skip(true, 'Implement strategies and assertions — see README, tasks 2 and 4');
-
     menuPage = new MenuPage(page);
+    cartPage = new CartPage(page);
     await menuPage.goto();
   });
 
@@ -28,8 +26,9 @@ test.describe('Add to cart — Strategy', () => {
 
     await context.addToCart(page, 'Espresso');
 
-    // TODO: await expect(menuPage.cartLink).toContainText('1');
-    expect(menuPage).toBeTruthy();
+    await expect(menuPage.cartLink).toContainText('1');
+    await menuPage.openCart();
+    await cartPage.expectItemInCart('Espresso');
   });
 
   test('adds Mocha via PromoMochaStrategy', async ({ page }) => {
@@ -37,18 +36,22 @@ test.describe('Add to cart — Strategy', () => {
 
     await context.addToCart(page);
 
-    // TODO: assert Mocha / cart (1)
-    expect(menuPage).toBeTruthy();
+    await expect(menuPage.cartLink).toContainText('4');
+    await menuPage.openCart();
+    await cartPage.expectItemInCart('Mocha');
   });
 
   test('adds several drinks via MultiItemStrategy', async ({ page }) => {
-    // TODO: pass a drink list to the constructor after implementing it
-    const context = new CartContext(new MultiItemStrategy());
+    const drinks = ['Espresso', 'Cappuccino', 'Americano'];
+    const context = new CartContext(new MultiItemStrategy(drinks));
 
     await context.addToCart(page);
 
-    // TODO: expect cart (N)
-    expect(menuPage).toBeTruthy();
+    await expect(menuPage.cartLink).toContainText(String(drinks.length));
+    await menuPage.openCart();
+    for (const drink of drinks) {
+      await cartPage.expectItemInCart(drink);
+    }
   });
 
   test('can switch strategy mid-scenario (setStrategy)', async ({ page }) => {
@@ -58,7 +61,10 @@ test.describe('Add to cart — Strategy', () => {
     context.setStrategy(new PromoMochaStrategy());
     await context.addToCart(page);
 
-    // TODO: expect cart (2) — Espresso + Mocha
-    expect(menuPage).toBeTruthy();
+    // Espresso (1) + 2 more to trigger promo + Mocha = cart (4)
+    await expect(menuPage.cartLink).toContainText('4');
+    await menuPage.openCart();
+    await cartPage.expectItemInCart('Espresso');
+    await cartPage.expectItemInCart('Mocha');
   });
 });

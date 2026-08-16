@@ -23,7 +23,8 @@ export class MenuPage {
   }
 
   async goto(): Promise<void> {
-    await this.page.goto('/');
+    // Relative to baseURL (…/coffee/). A leading "/" would open seleniumbase.io root.
+    await this.page.goto('./');
   }
 
   /**
@@ -33,6 +34,21 @@ export class MenuPage {
    */
   productByName(name: string): Locator {
     return this.page.getByLabel(name, { exact: true });
+  }
+
+  async clickProduct(name: string): Promise<void> {
+    await this.productByName(name).click();
+  }
+
+  async acceptPromo(): Promise<void> {
+    await this.acceptPromoButton.click();
+  }
+
+  /** Parses the navbar cart link text, e.g. "cart (3)" → 3. */
+  async getCartCount(): Promise<number> {
+    const text = (await this.cartLink.textContent()) ?? '';
+    const match = text.match(/\((\d+)\)/);
+    return match ? Number(match[1]) : 0;
   }
 
   async openCart(): Promise<void> {
